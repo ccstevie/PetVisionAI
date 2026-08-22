@@ -8,20 +8,25 @@ A deep learning project using PyTorch to classify pet images.
 - Used transfer learning
 - Trained on Oxford-IIIT Pet Dataset
 - Implemented inference pipeline
+- Built stratified train/validation/test split
+- Added data augmentation
+- Fine-tuned ResNet18
+- Trained a 20-breed cat classifier
+- Achieved 72.59% test accuracy
+- Added cross-platform device support (CUDA / MPS / CPU)
 
 ## Future Goals
 
-- Proper train/validation/test split
-- Data augmentation
-- Fine-tuning
-- Unknown pet detection
-- Streamlit web application
+- Build FastAPI prediction API
+- Build React web application
+- Unknown/mixed-breed detection
+- Improve model accuracy
+- Deploy PetVisionAI
 
 ## Dataset
 
 PetVisionAI's cat breed classifier uses the
 [Cat Breeds Dataset](https://github.com/AtharvaTaras/Cat-Breeds-Dataset)
-by Atharva Taras.
 
 The dataset contains images across 20 cat breeds and is licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
