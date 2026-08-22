@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+petvisionai.egg-info/PKG-INFO
+petvisionai.egg-info/SOURCES.txt
+petvisionai.egg-info/dependency_links.txt
+petvisionai.egg-info/top_level.txt
+src/__init__.py
+src/data.py
+src/evaluate.py
+src/model.py
+src/predict.py
+src/test_pytorch.py
+src/train.py
