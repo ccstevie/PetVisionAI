@@ -12,18 +12,22 @@ from torch import nn
 from src.model import get_device
 from src.predict import predict_topk
 
-
 app = FastAPI(title="PetVisionAI API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://pet-vision-ai-tau.vercel.app",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-device = get_device()
+# device = get_device()
+# PROD
+device = torch.device(os.getenv("DEVICE", "cpu"))
 
 # Load model
 MODEL_URL = (
