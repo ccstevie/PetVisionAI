@@ -2,17 +2,16 @@ from io import BytesIO
 import os
 import requests
 
-import torch
+import onnxruntime as ort
 from PIL import Image
 from fastapi import FastAPI, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from torchvision import models
-from torch import nn
 
-from src.model import get_device
-from src.predict import predict_topk
+from src.predict import predict_topk_onnx
+
 
 app = FastAPI(title="PetVisionAI API")
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,42 +24,56 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-device = get_device()
 
-# Load model
-MODEL_URL = (
+MODEL_BASE_URL = (
     "https://huggingface.co/ccstevie/"
     "petvision-resnet18-cat-breeds/resolve/main/"
-    "petvision_resnet18_cat_breeds_v1.pth"
 )
 
-MODEL_PATH = "models/petvision_resnet18_cat_breeds_v1.pth"
-
-os.makedirs("models", exist_ok=True)
-
-if not os.path.exists(MODEL_PATH):
-    print("Downloading model from Hugging Face...")
-
-    response = requests.get(MODEL_URL)
-    response.raise_for_status()
-
-    with open(MODEL_PATH, "wb") as f:
-        f.write(response.content)
-
-    print("Model downloaded.")
-
-model = models.resnet18(weights=None)
-model.fc = nn.Linear(model.fc.in_features, 20)
-
-model.load_state_dict(
-    torch.load(
-        MODEL_PATH,
-        map_location=device
-    )
+MODEL_DIR = "models"
+MODEL_PATH = os.path.join(
+    MODEL_DIR,
+    "petvision_resnet18_cat_breeds_v1.onnx",
 )
 
-model = model.to(device)
-model.eval()
+MODEL_DATA_PATH = os.path.join(
+    MODEL_DIR,
+    "petvision_resnet18_cat_breeds_v1.onnx.data",
+)
+
+
+os.makedirs(MODEL_DIR, exist_ok=True)
+
+
+def download_model_file(url, path):
+    if not os.path.exists(path):
+        print(f"Downloading {os.path.basename(path)}...")
+
+        response = requests.get(url)
+        response.raise_for_status()
+
+        with open(path, "wb") as f:
+            f.write(response.content)
+
+        print(f"Downloaded {os.path.basename(path)}.")
+
+
+download_model_file(
+    MODEL_BASE_URL + "petvision_resnet18_cat_breeds_v1.onnx",
+    MODEL_PATH,
+)
+
+download_model_file(
+    MODEL_BASE_URL + "petvision_resnet18_cat_breeds_v1.onnx.data",
+    MODEL_DATA_PATH,
+)
+
+
+onnx_session = ort.InferenceSession(
+    MODEL_PATH,
+    providers=["CPUExecutionProvider"],
+)
+
 
 class_names = [
     "abyssinian_cat",
@@ -90,7 +103,7 @@ class_names = [
 def root():
     return {
         "message": "PetVisionAI API is running!",
-        "device": str(device),
+        "inference_engine": "ONNX Runtime",
     }
 
 
@@ -98,13 +111,14 @@ def root():
 async def predict(file: UploadFile = File(...)):
     contents = await file.read()
 
-    image = Image.open(BytesIO(contents)).convert("RGB")
+    image = Image.open(
+        BytesIO(contents)
+    ).convert("RGB")
 
-    results = predict_topk(
+    results = predict_topk_onnx(
         image,
-        model,
-        type("Dataset", (), {"classes": class_names})(),
-        device,
+        onnx_session,
+        class_names,
         k=5,
     )
 
@@ -112,7 +126,11 @@ async def predict(file: UploadFile = File(...)):
         "filename": file.filename,
         "predictions": [
             {
-                "breed": breed.replace("_cat", "").replace("_", " ").title(),
+                "breed": breed.replace(
+                    "_cat", ""
+                ).replace(
+                    "_", " "
+                ).title(),
                 "confidence": confidence,
             }
             for breed, confidence in results
