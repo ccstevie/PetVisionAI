@@ -25,9 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# device = get_device()
-# PROD
-device = torch.device(os.getenv("DEVICE", "cpu"))
+device = get_device()
 
 # Load model
 MODEL_URL = (
