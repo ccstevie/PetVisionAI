@@ -1,17 +1,40 @@
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
-from torchvision import transforms
 
 
-transform = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor(),
-    transforms.Normalize(
-        mean=[0.485, 0.456, 0.406],
-        std=[0.229, 0.224, 0.225],
-    ),
-])
+MEAN = np.array(
+    [0.485, 0.456, 0.406],
+    dtype=np.float32,
+)
+
+STD = np.array(
+    [0.229, 0.224, 0.225],
+    dtype=np.float32,
+)
+
+
+def preprocess_image(image: Image.Image) -> np.ndarray:
+    image = image.resize(
+        (224, 224),
+        Image.Resampling.BILINEAR,
+    )
+
+    image = np.asarray(image).astype(np.float32) / 255.0
+
+    image = (image - MEAN) / STD
+
+    image = np.transpose(
+        image,
+        (2, 0, 1),
+    )
+
+    image = np.expand_dims(
+        image,
+        axis=0,
+    )
+
+    return image.astype(np.float32)
 
 
 def predict_topk_onnx(
@@ -20,9 +43,7 @@ def predict_topk_onnx(
     class_names: list[str],
     k: int = 5,
 ):
-    image = transform(image)
-
-    image = image.unsqueeze(0).numpy()
+    image = preprocess_image(image)
 
     input_name = session.get_inputs()[0].name
 
@@ -34,7 +55,11 @@ def predict_topk_onnx(
     )[0]
 
     probabilities = np.exp(
-        output - np.max(output, axis=1, keepdims=True)
+        output - np.max(
+            output,
+            axis=1,
+            keepdims=True,
+        )
     )
 
     probabilities /= probabilities.sum(
