@@ -17,4 +17,8 @@ def create_model(num_classes):
         num_classes
     )
 
+    # Unfreeze the last residual block
+    for param in model.layer4.parameters():
+        param.requires_grad = True
+
     return model
