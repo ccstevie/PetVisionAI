@@ -91,7 +91,10 @@ function App() {
           </button>
         </div>
 
-        <ImageUploader onImageSelected={handleImageSelected} />
+        <ImageUploader
+          animal={animal}
+          onImageSelected={handleImageSelected}
+        />
 
         {selectedImage && imagePreview && (
           <div className="preview-section">

@@ -2,10 +2,12 @@ import { useState } from "react";
 import "./ImageUploader.css";
 
 interface ImageUploaderProps {
+  animal: "cat" | "bird";
   onImageSelected: (file: File) => void;
 }
 
 function ImageUploader({
+  animal,
   onImageSelected,
 }: ImageUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -52,6 +54,9 @@ function ImageUploader({
     }
   };
 
+  const animalLabel =
+    animal === "cat" ? "cat" : "bird";
+
   return (
     <label
       className={`upload-area ${
@@ -64,7 +69,7 @@ function ImageUploader({
       <div className="upload-icon">📷</div>
 
       <div className="upload-title">
-        Upload a cat image
+        Upload a {animalLabel} image
       </div>
 
       <div className="upload-subtitle">
