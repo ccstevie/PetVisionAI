@@ -116,7 +116,10 @@ provenance information.
 
 ### Bird Species Dataset
 
-PetVisionAI's bird species classifier contains 525 bird species.
+PetVisionAI's bird species uses the 
+[Bird Species Dataset](https://www.kaggle.com/datasets/nidafathima21/bird-species-dataset).
+
+The dataset contains 525 bird species.
 
 The model was evaluated on a held-out test set containing 2,625 images.
 
